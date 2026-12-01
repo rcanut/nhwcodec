@@ -44,68 +44,12 @@ typedef struct {
 typedef struct {
 	uint8_t context_index;
 	uint8_t context_decrease;
+	uint8_t DC_comp;
     uint32_t low, high, code;
     BitReader br;
     uint16_t probs[4][256];
 } Decoder;
 
-/* Append one byte to a dynamically growing output buffer. */
-static int buffer_append(BitWriter *w, uint8_t value)
-{
-    if (w->error)
-        return -1;
-
-    if (w->size == w->capacity) {
-        size_t new_capacity = w->capacity ? w->capacity * 2 : 1024;
-
-        if (new_capacity < w->capacity) {
-            w->error = 1;
-            return -1;
-        }
-
-        uint8_t *p = (uint8_t *)realloc(w->data, new_capacity);
-        if (!p) {
-            w->error = 1;
-            return -1;
-        }
-
-        w->data = p;
-        w->capacity = new_capacity;
-    }
-
-    w->data[w->size++] = value;
-    return 0;
-}
-
-/* Bit writer */
-
-static void put_bit(BitWriter *w, int bit)
-{
-    if (w->error)
-        return;
-
-    w->byte = (uint8_t)((w->byte << 1) | (bit & 1));
-    w->bits++;
-
-    if (w->bits == 8) {
-        (void)buffer_append(w, w->byte);
-        w->byte = 0;
-        w->bits = 0;
-    }
-}
-
-static void flush_bits(BitWriter *w)
-{
-    if (w->error)
-        return;
-
-    if (w->bits) {
-        w->byte = (uint8_t)(w->byte << (8 - w->bits));
-        (void)buffer_append(w, w->byte);
-        w->byte = 0;
-        w->bits = 0;
-    }
-}
 
 /* Bit reader. Like the original file version, reads past the end as zeroes. */
 
@@ -147,7 +91,7 @@ static void init_probs(uint16_t p[4][256])
 
 /* Probability update: same adaptation rule as the original */
 
-static void update_prob(uint16_t *p, int bit, uint8_t ctx_dec)
+static void update_prob_Y(uint16_t *p, int bit, uint8_t ctx_dec)
 {
     unsigned v = *p;
 
@@ -168,6 +112,24 @@ static void update_prob(uint16_t *p, int bit, uint8_t ctx_dec)
 	
 	if (v < 0) v = 0;
 	else if (v > 65535) v = 65535;
+
+    *p = (uint16_t)v;
+}
+
+static void update_prob_UV(uint16_t *p, int bit)
+{
+    unsigned v = *p;
+
+    if (bit == 0)
+	{
+		v -= v >> 3;
+	}
+    else if (v < 64950)
+	{
+		v += (64950 - v + 63) >> 3;
+	}
+	
+	if (v > 65535) v = 65535;
 
     *p = (uint16_t)v;
 }
@@ -196,7 +158,14 @@ static void decode_bit(Decoder *d, int *bit, uint16_t *prob)
         d->low = split;
     }
 
-    update_prob(prob, *bit, d->context_decrease);
+    if (!d->DC_comp) 
+	{
+		update_prob_Y(prob, *bit, d->context_decrease);
+	}
+	else 
+	{
+		update_prob_UV(prob, *bit);
+	}
 
     for (;;) {
         if (d->high < 0x80000000U) {
@@ -266,7 +235,7 @@ static void decoder_init(Decoder *d, const uint8_t *data, size_t size)
  * The uncompressed size is read from the stream header. The caller must
  * free(*output) after a successful call.
  */
-int fpaq_decompress(const uint8_t *input, unsigned short input_size,
+int fpaq_decompress(const uint8_t *input, unsigned short input_size, uint8_t DC_comp,
                     uint8_t **output, unsigned short *output_size)
 {
     if (!input || !output || !output_size)
@@ -292,6 +261,7 @@ int fpaq_decompress(const uint8_t *input, unsigned short input_size,
 
     Decoder d;
     decoder_init(&d, input + HEADER_SIZE, input_size - HEADER_SIZE);
+	d.DC_comp = DC_comp;
 
     for (size_t i = 0; i < size; i++)
         result[i] = decode_byte(&d);

@@ -1556,13 +1556,15 @@ END_RES7:
 L22:
 	free(enc->tree1);
 	
-	res = fpaq_compress(enc->highres_comp, enc->Y_res_comp, &enc->ch_res, &enc->end_ch_res);
+	res = fpaq_compress(enc->highres_comp, enc->Y_res_comp, 0, &enc->ch_res, &enc->end_ch_res);
 	
 	if (res!=0) exit(-1);
 	
-	res = fpaq_compress(enc->highres_comp2, j, &enc->ch_res2, &enc->end_ch_res2);
+	res = fpaq_compress(enc->highres_comp2, j, 1, &enc->ch_res2, &enc->end_ch_res2);
 	
 	if (res!=0) exit(-1);
+	
+	if (j>2000) im->setup->RES_LOW += 64;
 
 	//enc->ch_res=(unsigned char*)malloc(j*sizeof(char));
 	//enc->end_ch_res=j;

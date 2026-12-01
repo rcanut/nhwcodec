@@ -43,6 +43,7 @@ typedef struct {
 typedef struct {
 	uint8_t context_index;
 	uint8_t context_decrease;
+	uint8_t DC_comp;
     uint32_t low, high;
     uint64_t pending;
     BitWriter bw;
@@ -147,7 +148,7 @@ static void init_probs(uint16_t p[4][256])
 
 /* Probability update: same adaptation rule as the original */
 
-static void update_prob(uint16_t *p, int bit, uint8_t ctx_dec)
+static void update_prob_Y(uint16_t *p, int bit, uint8_t ctx_dec)
 {
     unsigned v = *p;
 
@@ -168,6 +169,24 @@ static void update_prob(uint16_t *p, int bit, uint8_t ctx_dec)
 	
 	if (v < 0) v = 0;
 	else if (v > 65535) v = 65535;
+
+    *p = (uint16_t)v;
+}
+
+static void update_prob_UV(uint16_t *p, int bit)
+{
+    unsigned v = *p;
+
+    if (bit == 0)
+	{
+		v -= v >> 3;
+	}
+    else if (v < 64950)
+	{
+		v += (64950 - v + 63) >> 3;
+	}
+	
+	if (v > 65535) v = 65535;
 
     *p = (uint16_t)v;
 }
@@ -202,8 +221,15 @@ static void encode_bit(Encoder *e, int bit, uint16_t *prob)
     else
         e->low = split;
 
-    update_prob(prob, bit, e->context_decrease);
-
+    if (!e->DC_comp) 
+	{
+		update_prob_Y(prob, bit, e->context_decrease);
+	}
+	else 
+	{
+		update_prob_UV(prob, bit);
+	}
+	
     for (;;) {
         if (e->high < 0x80000000U) {
             output_bit_plus_pending(e, 0);
@@ -278,7 +304,7 @@ static void encoder_finish(Encoder *e)
  * On success, *output is malloc-allocated and *output_size is its size.
  * The caller must free(*output).
  */
-int fpaq_compress(const uint8_t *input, size_t input_size,
+int fpaq_compress(const uint8_t *input, size_t input_size, uint8_t DC_comp,
                   uint8_t **output, unsigned short *output_size)
 {
     if (!output || !output_size || (!input && input_size != 0))
@@ -310,6 +336,8 @@ int fpaq_compress(const uint8_t *input, size_t input_size,
 
     Encoder e;
     encoder_init(&e);
+	e.DC_comp = DC_comp;
+	if (DC_comp && input_size>2000) e.DC_comp = 0; 
 
     for (size_t i = 0; i < input_size; i++) {
         encode_byte(&e, input[i]);

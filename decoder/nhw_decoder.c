@@ -1920,25 +1920,29 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 	
 	if (imd->setup->quality_setting>LOW5 || (imd->setup->RES_HIGH&3)==2)
 	{
-		e = fpaq_decompress(res4, os->end_ch_res, &os->res_ch, &os->end_ch_res);
+		e = fpaq_decompress(res4, os->end_ch_res, 0, &os->res_ch, &os->end_ch_res);
 		
 		if (e!=0) exit(-1);
-		
-		e = fpaq_decompress(res5, os->end_ch_res2, &os->res_ch2, &os->end_ch_res2);
-		
-		if (e!=0) exit(-1);
-		
 	}
 	else
 	{
-		e = fpaq_decompress(res4, os->end_ch_res, &res3, &os->end_ch_res);
-		
-		if (e!=0) exit(-1);
-		
-		e = fpaq_decompress(res5, os->end_ch_res2, &os->res_ch2, &os->end_ch_res2);
+		e = fpaq_decompress(res4, os->end_ch_res, 0, &res3, &os->end_ch_res);
 		
 		if (e!=0) exit(-1);
 	}
+	
+	if ((imd->setup->RES_LOW&127)==64)
+	{
+		e = fpaq_decompress(res5, os->end_ch_res2, 0, &os->res_ch2, &os->end_ch_res2);
+		
+		imd->setup->RES_LOW -= 64;
+	}
+	else
+	{
+		e = fpaq_decompress(res5, os->end_ch_res2, 1, &os->res_ch2, &os->end_ch_res2);
+	}
+		
+	if (e!=0) exit(-1);
 	
 	free(res4);
 	free(res5);
