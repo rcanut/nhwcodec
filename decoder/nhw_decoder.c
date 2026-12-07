@@ -271,7 +271,7 @@ void convert_tile_rgb(image_buffer *im, unsigned char *iNHW, ntile *nt1)
 
 void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_file)
 {
-	int nhw,stage,wavelet_order,end_transform,i,j,e=0,count,scan,exw1,res,nhw_selectII;
+	int nhw,stage,wavelet_order,end_transform,i,j,e=0,count,scan,exw1,res,nhw_selectII,width_chr420,height_chr420;
 	short *im_nhw,*im_nhw2;
 	unsigned char *nhw_scale,*nhw_chr;
 	unsigned short *nhwresH1,*nhwresH2,*nhwresH1I;
@@ -1388,7 +1388,19 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 	}*/
 
 	// faster version, row by row (same results as column by column, cache-friendly)
-	for (count=0,stage=0;count<(IM_SIZE-IM_DIM);stage+=(IM_DIM))
+	
+	if (nt1->tile_number==2)
+	{
+		height_chr420 = (((nt1->height&511)>>1)+1)*IM_DIM;
+		
+		if (height_chr420>(IM_SIZE-IM_DIM)) height_chr420 = (IM_SIZE-IM_DIM);
+	}
+	else
+	{
+		height_chr420 = (IM_SIZE-IM_DIM);
+	}
+	
+	for (count=0,stage=0;count<height_chr420;stage+=(IM_DIM))
 	{
 		for (j=0;j<IM_DIM;j++)
 		{
@@ -1400,10 +1412,13 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 		}
 	}
 
-	for (j=0;j<IM_DIM;j++)
+	if (height_chr420>=(IM_SIZE-IM_DIM))
 	{
-		nhw_scale[j+(2*IM_SIZE-2*IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
-		nhw_scale[j+(2*IM_SIZE-IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
+		for (j=0;j<IM_DIM;j++)
+		{
+			nhw_scale[j+(2*IM_SIZE-2*IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
+			nhw_scale[j+(2*IM_SIZE-IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
+		}
 	}
 
 	free(im->im_process);
@@ -1421,11 +1436,34 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 		im->im_bufferU[(IM_DIM*2)-2+i]=im->scale[IM_DIM-1+e];
 		im->im_bufferU[(IM_DIM*2)-1+i]=im->scale[IM_DIM-1+e];
 	}*/
+	
+	if (nt1->tile_number==1 || nt1->tile_number==3)
+	{
+		width_chr420 = ((nt1->width&511)>>1)+1;
+		
+		if (width_chr420>(IM_DIM-1)) width_chr420 = IM_DIM-1;
+		
+		height_chr420 = (4*IM_SIZE);
+	}
+	else if (nt1->tile_number==2)
+	{
+		height_chr420 = (nt1->height&511)*2*IM_DIM;
+		
+		if (height_chr420>(4*IM_SIZE)) height_chr420 = (4*IM_SIZE);
+		
+		width_chr420 = IM_DIM-1;
+	}
+	else
+	{
+		width_chr420 = IM_DIM-1;
+		
+		height_chr420 = (4*IM_SIZE);
+	}
 
 	//faster version
-	for (count=0,stage=0;count<(4*IM_SIZE);count+=(IM_DIM*2),stage+=IM_DIM)
+	for (i=0,res=0;i<height_chr420;i+=(IM_DIM*2),res+=IM_DIM)
 	{
-		for (j=0;j<IM_DIM-1;j++,stage++) 
+		for (j=0,stage=res,count=i;j<width_chr420;j++,stage++) 
 		{
 			nhw_chr[count++]=nhw_scale[stage];
 			nhw_chr[count++]=(nhw_scale[stage]+nhw_scale[stage+1]+1)>>1;
@@ -1433,9 +1471,6 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 		im->im_bufferU[count++]=nhw_scale[stage];
 		im->im_bufferU[count]=nhw_scale[stage];
-
-		count-=(2*IM_DIM-1);
-		stage-=(IM_DIM-1);
 	}
 
 	free(im->scale);
@@ -1683,7 +1718,19 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 	}*/
 	// faster version, row by row (same results as column by column, cache-friendly)
-	for (count=0,stage=0;count<(IM_SIZE-IM_DIM);stage+=(IM_DIM))
+	
+	if (nt1->tile_number==2)
+	{
+		height_chr420 = (((nt1->height&511)>>1)+1)*IM_DIM;
+		
+		if (height_chr420>(IM_SIZE-IM_DIM)) height_chr420 = (IM_SIZE-IM_DIM);
+	}
+	else
+	{
+		height_chr420 = (IM_SIZE-IM_DIM);
+	}
+	
+	for (count=0,stage=0;count<height_chr420;stage+=(IM_DIM))
 	{
 		for (j=0;j<IM_DIM;j++)
 		{
@@ -1695,10 +1742,13 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 		}
 	}
 
-	for (j=0;j<IM_DIM;j++)
+	if (height_chr420>=(IM_SIZE-IM_DIM))
 	{
-		nhw_scale[j+(2*IM_SIZE-2*IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
-		nhw_scale[j+(2*IM_SIZE-IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
+		for (j=0;j<IM_DIM;j++)
+		{
+			nhw_scale[j+(2*IM_SIZE-2*IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
+			nhw_scale[j+(2*IM_SIZE-IM_DIM)]=im_nhw[j+(IM_SIZE-IM_DIM)];
+		}
 	}
 
 	free(im->im_process);
@@ -1718,9 +1768,33 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 	}*/
 
 	//faster version
-	for (count=0,stage=0;count<(4*IM_SIZE);count+=(IM_DIM*2),stage+=IM_DIM)
+	if (nt1->tile_number==1 || nt1->tile_number==3)
 	{
-		for (j=0;j<IM_DIM-1;j++,stage++) 
+		width_chr420 = ((nt1->width&511)>>1)+1;
+		
+		if (width_chr420>(IM_DIM-1)) width_chr420 = IM_DIM-1;
+		
+		height_chr420 = (4*IM_SIZE);
+	}
+	else if (nt1->tile_number==2)
+	{
+		height_chr420 = (nt1->height&511)*2*IM_DIM;
+		
+		if (height_chr420>(4*IM_SIZE)) height_chr420 = (4*IM_SIZE);
+		
+		width_chr420 = IM_DIM-1;
+	}
+	else
+	{
+		width_chr420 = IM_DIM-1;
+		
+		height_chr420 = (4*IM_SIZE);
+	}
+
+	//faster version
+	for (i=0,res=0;i<height_chr420;i+=(IM_DIM*2),res+=IM_DIM)
+	{
+		for (j=0,stage=res,count=i;j<width_chr420;j++,stage++) 
 		{
 			nhw_chr[count++]=nhw_scale[stage];
 			nhw_chr[count++]=(nhw_scale[stage]+nhw_scale[stage+1]+1)>>1;
@@ -1728,9 +1802,6 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 		im->im_bufferV[count++]=nhw_scale[stage];
 		im->im_bufferV[count]=nhw_scale[stage];
-
-		count-=(2*IM_DIM-1);
-		stage-=(IM_DIM-1);
 	}
 
 	free(im->scale);
