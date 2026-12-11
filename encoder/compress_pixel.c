@@ -344,7 +344,7 @@ L_RATIO:
 L_JUMP:	if (e==1) pos=(unsigned short)rle_buf[pixel];
 		else pos=(unsigned short)rle_128[e];
 
-L_ZE:		if (pos>=110 && pos<174 && zone_entrance)
+L_ZE:	if (pos>=110 && pos<174 && zone_entrance)
 		{
 			pack += 15;
 			if (pack<=32) enc->encode[a] |= ((1<<6)|(pos-110))<<(32-pack); 

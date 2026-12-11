@@ -2,8 +2,8 @@
 ****************************************************************************
 *  NHW Image Codec                                                         *
 *  file: nhw_encoder_cli.c                                                 *
-*  version: 0.3.7+3                                                        *
-*  last update: $ 12082026 nhw exp $                                       *
+*  version: 0.3.7+4                                                        *
+*  last update: $ 12112026 nhw exp $                                       *
 *                                                                          *
 ****************************************************************************
 ****************************************************************************
@@ -55,7 +55,7 @@
 #include "codec.h"
 
 #define PROGRAM "nhw-enc"
-#define VERSION "0.3.7+3"
+#define VERSION "0.3.7+4"
 
 /* tiled container: magic, uint32 width, uint32 height, then per tile uint32 length + legacy stream */
 #define NHWT_MAGIC "NHWT"
@@ -69,7 +69,7 @@ void show_usage()
 {
 	fprintf(stdout,
 	"Usage: %s [-hV][-q<quality>] <image.bmp> <image.nhw>\n"
-	"Convert image: bmp to nwh\n"
+	"Convert image: bmp to nhw\n"
 	" (with a 24-bit bitmap color image of any size)\n"
 	"Options:\n"
 	"  -q#       image quality #:[1..23] {default: 20}\n"
