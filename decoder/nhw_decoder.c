@@ -312,7 +312,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 	if (im->setup->quality_setting>LOW8)
 	{
-	nhwres1I=(unsigned short*)calloc((os->nhw_res1_bit_len<<3),sizeof(short));stage=0;
+	nhwres1I=(unsigned short*)calloc((os->nhw_res1_bit_len<<3)+2,sizeof(short));stage=0;
 
 	if (os->nhw_res1[0]==127)
 	{
@@ -325,6 +325,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 	for (i=1;i<os->nhw_res1_len;i++)
 	{
+		if (stage>(int)(os->nhw_res1_bit_len<<3)) break;
 		if (os->nhw_res1[i]>=128)
 		{
 			e=(os->nhw_res1[i]-128);e>>=4;
@@ -407,7 +408,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 	if (im->setup->quality_setting>=HIGH1)
 	{
 
-	nhwresH1I=(unsigned short*)calloc((os->nhw_res5_bit_len<<3),sizeof(short));stage=0;
+	nhwresH1I=(unsigned short*)calloc((os->nhw_res5_bit_len<<3)+2,sizeof(short));stage=0;
 
 	if (os->nhw_res5[0]==127)
 	{
@@ -420,6 +421,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 	for (i=1;i<os->nhw_res5_len;i++)
 	{
+		if (stage>(int)(os->nhw_res5_bit_len<<3)) break;
 		if (os->nhw_res5[i]>=128)
 		{
 			e=(os->nhw_res5[i]-128);e>>=4;
@@ -502,7 +504,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 	if (im->setup->quality_setting>HIGH1)
 	{
 
-	nhwresH3I=(unsigned int*)calloc((os->nhw_res6_bit_len<<3),sizeof(int));stage=0;
+	nhwresH3I=(unsigned int*)calloc((os->nhw_res6_bit_len<<3)+2,sizeof(int));stage=0;
 
 	if (os->nhw_res6[0]==127)
 	{
@@ -515,6 +517,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 	for (i=1;i<os->nhw_res6_len;i++)
 	{
+		if (stage>(int)(os->nhw_res6_bit_len<<3)) break;
 		if (os->nhw_res6[i]>=128)
 		{
 			e=(os->nhw_res6[i]-128);e>>=4;
@@ -612,7 +615,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 	if (im->setup->quality_setting>=LOW1)
 	{
 
-	nhwres3I=(unsigned short*)calloc((os->nhw_res3_bit_len<<3),sizeof(short));stage=0;
+	nhwres3I=(unsigned short*)calloc((os->nhw_res3_bit_len<<3)+2,sizeof(short));stage=0;
 	os->d_size_tree1=0;os->end_ch_res=0;os->res_f1=0;os->res_f2=0;
 
 	if (os->nhw_res3[0]==127)
@@ -626,6 +629,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 	for (i=1;i<os->nhw_res3_len;i++)
 	{
+		if (stage>(int)(os->nhw_res3_bit_len<<3)) break;
 		if (os->nhw_res3[i]>=128)
 		{
 			e=(os->nhw_res3[i]-128);e>>=4;
@@ -1827,7 +1831,7 @@ void decode_image(image_buffer *im,decode_state *os,ntile *nt1,FILE *compressed_
 
 int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_file)
 {
-	int i,j,ch,e,a=0,mem,run,nhw,size,size2,t1,t2,t3;
+	int i,j,ch,e,a=0,mem,run,nhw,size,size2,t1,t2,t3,res_ch_len=0;
 	char uv_small_dc_offset[8][2]={{0,4},{0,-4},{4,0},{-4,0},{4,4},{4,-4},{-4,4},{-4,-4}};
 	unsigned char *Y_comp, *res_comp, *res2, *res3, *res4, *res5;
 
@@ -1871,7 +1875,7 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 		fread(&os->nhw_res5_len,2,1,compressed_file);
 		fread(&os->nhw_res5_bit_len,2,1,compressed_file);
 
-		os->nhw_res5=(unsigned char*)malloc(os->nhw_res5_len*sizeof(char));
+		os->nhw_res5=(unsigned char*)calloc(os->nhw_res5_len+1,sizeof(char));
 		os->nhw_res5_bit=(unsigned char*)malloc(os->nhw_res5_bit_len*sizeof(char));
 		os->nhw_res5_word=(unsigned char*)malloc(os->nhw_res5_bit_len*sizeof(char));
 	}
@@ -1882,7 +1886,7 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 		fread(&os->nhw_res6_bit_len,2,1,compressed_file);
 		fread(&os->nhw_char_res1_len,2,1,compressed_file);
 
-		os->nhw_res6=(unsigned char*)malloc(os->nhw_res6_len*sizeof(char));
+		os->nhw_res6=(unsigned char*)calloc((size_t)os->nhw_res6_len+1,sizeof(char));
 		os->nhw_res6_bit=(unsigned char*)malloc(os->nhw_res6_bit_len*sizeof(char));
 		os->nhw_res6_word=(unsigned char*)malloc(os->nhw_res6_bit_len*sizeof(char));
 		os->nhw_char_res1=(unsigned short*)malloc(os->nhw_char_res1_len*sizeof(short));
@@ -1912,14 +1916,14 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 	
 	if (imd->setup->quality_setting>LOW8)
 	{
-		os->nhw_res1=(unsigned char*)malloc(os->nhw_res1_len*sizeof(char));
+		os->nhw_res1=(unsigned char*)calloc(os->nhw_res1_len+1,sizeof(char));
 		os->nhw_res1_bit=(unsigned char*)malloc(os->nhw_res1_bit_len*sizeof(char));
 		os->nhw_res1_word=(unsigned char*)malloc(os->nhw_res1_bit_len*sizeof(char));
 	}
 
 	if (imd->setup->quality_setting>=LOW1)
 	{
-		os->nhw_res3=(unsigned char*)malloc(os->nhw_res3_len*sizeof(char));
+		os->nhw_res3=(unsigned char*)calloc(os->nhw_res3_len+1,sizeof(char));
 		os->nhw_res3_bit=(unsigned char*)malloc(os->nhw_res3_bit_len*sizeof(char));
 		os->nhw_res3_word=(unsigned char*)malloc((os->nhw_res3_bit_len<<1)*sizeof(char));
 	}
@@ -2011,6 +2015,7 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 		e = fpaq_decompress(res4, os->end_ch_res, 0, &os->res_ch, &os->end_ch_res);
 		
 		if (e!=0) exit(-1);
+		res_ch_len = os->end_ch_res;
 	}
 	else
 	{
@@ -2086,6 +2091,7 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 	}
 
 	os->res_ch = (unsigned char*)malloc(j*sizeof(char));
+	res_ch_len = j;
 	
 	for (i=0;i<j;i++) os->res_ch[i] = res_comp[i];
 	
@@ -2094,13 +2100,13 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 	
 	}
 	
-	os->res_comp[0]=os->res_ch[0];
+	os->res_comp[0]=(res_ch_len>0)?os->res_ch[0]:0;
 
-	for (j=1,i=1,a=0,mem=0;j<size;i++)
+	for (j=1,i=1,a=0,mem=0;j<size && i<res_ch_len;i++)
 	{
 		if (os->res_ch[i]>=128)
 		{
-			if (imd->setup->quality_setting>LOW5) os->res_comp[j++]=os->highres_comp[a++];
+			if (imd->setup->quality_setting>LOW5) os->res_comp[j++]=(a<(int)os->highres_comp_len)?os->highres_comp[a++]:0;
 			os->res_comp[j++]=((os->res_ch[i]-128)<<1);
 		}
 		else
@@ -2190,6 +2196,7 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 				ch = ((os->res_ch[i])&1);
 				ch<<=3;
 				i++;
+				if (i>=res_ch_len) break;
 				ch |= ((os->res_ch[i])>>5);
 				ch <<=1;
 				os->res_comp[j]= (ch-16)+ os->res_comp[j-1];
@@ -2227,6 +2234,7 @@ L6:
 	}
 
 	os->res_ch = (unsigned char*)malloc(j*sizeof(char));
+	res_ch_len = j;
 	
 	for (i=0;i<j;i++) os->res_ch[i] = res_comp[i];
 	
@@ -2235,13 +2243,13 @@ L6:
 	
 	}
 	
-	os->res_comp[0]=os->res_ch[0];
+	os->res_comp[0]=(res_ch_len>0)?os->res_ch[0]:0;
 	
-	for (j=1,i=1,a=0;j<size;i++)
+	for (j=1,i=1,a=0;j<size && i<res_ch_len;i++)
 	{
 		if (os->res_ch[i]>=128)
 		{
-			if (imd->setup->quality_setting>LOW5) os->res_comp[j++]=os->highres_comp[a++];
+			if (imd->setup->quality_setting>LOW5) os->res_comp[j++]=(a<(int)os->highres_comp_len)?os->highres_comp[a++]:0;
 			os->res_comp[j++]=((os->res_ch[i]-128)<<1);
 		}
 		else
@@ -2280,6 +2288,7 @@ L6:
 				ch = ((os->res_ch[i])&1);
 				ch<<=3;
 				i++;
+				if (i>=res_ch_len) break;
 				ch |= ((os->res_ch[i])>>5);
 				ch <<=1;
 				os->res_comp[j]= (ch-16)+ os->res_comp[j-1];
@@ -2296,13 +2305,13 @@ L6:
 	goto L7;
 
 L8: 
-	os->res_comp[0]=os->res_ch[0];
+	os->res_comp[0]=(res_ch_len>0)?os->res_ch[0]:0;
 	
-	for (j=1,i=1,a=0;j<size;i++)
+	for (j=1,i=1,a=0;j<size && i<res_ch_len;i++)
 	{
 		if (os->res_ch[i]>=128)
 		{
-			if (imd->setup->quality_setting>LOW5) os->res_comp[j++]=os->highres_comp[a++];
+			if (imd->setup->quality_setting>LOW5) os->res_comp[j++]=(a<(int)os->highres_comp_len)?os->highres_comp[a++]:0;
 			os->res_comp[j++]=((os->res_ch[i]-128)<<1);
 		}
 		else
@@ -2324,6 +2333,7 @@ L8:
 				ch = ((os->res_ch[i])&1);
 				ch<<=3;
 				i++;
+				if (i>=res_ch_len) break;
 				ch |= ((os->res_ch[i])>>5);
 				ch <<=1;
 				os->res_comp[j]= (ch-16)+ os->res_comp[j-1];
