@@ -34,14 +34,6 @@ typedef struct {
 } BitWriter;
 
 typedef struct {
-    const uint8_t *data;
-    size_t size;
-    size_t pos;
-    uint8_t byte;
-    int bits;
-} BitReader;
-
-typedef struct {
 	uint8_t context_index;
 	uint8_t context_decrease;
 	uint8_t DC_comp;
@@ -109,26 +101,6 @@ static void flush_bits(BitWriter *w)
     }
 }
 
-/* Bit reader. Like the original file version, reads past the end as zeroes. */
-
-static int get_bit(BitReader *r)
-{
-    if (r->bits == 0) {
-        int c = 0;
-        if (r->pos < r->size)
-            c = r->data[r->pos++];
-
-        r->byte = (uint8_t)c;
-        r->bits = 8;
-    }
-
-    int bit = (r->byte >> 7) & 1;
-    r->byte <<= 1;
-    r->bits--;
-
-    return bit;
-}
-
 /* Probability initialization */
 
 static const uint16_t initial_probs[4][256] = {
@@ -174,42 +146,6 @@ static void update_prob_Y(uint16_t *p, int bit, uint8_t ctx_dec)
     *p = (uint16_t)v;
 }
 
-static void update_prob_UV(uint16_t *p, int bit)
-{
-    unsigned v = *p;
-
-    if (bit == 0)
-	{
-		v -= v >> 3;
-	}
-    else if (v < 16239)
-	{
-		v += (16239 - v + 15) >> 3;
-	}
-	
-	if (v > 16383) v = 16383;
-
-    *p = (uint16_t)v;
-}
-
-static void update_prob_context_start(uint16_t *p, int bit)
-{
-    unsigned v = *p;
-
-    if (bit == 0)
-	{
-		v -= v >> 5;
-	}
-    else if (v < 16239)
-	{
-		v += (16239 - v + 15) >> 5;
-	}
-	
-	if (v > 16383) v = 16383;
-
-    *p = (uint16_t)v;
-}
-
 /* Arithmetic encoder */
 
 static void output_bit_plus_pending(Encoder *e, int bit)
@@ -236,21 +172,48 @@ static void encode_bit(Encoder *e, int bit, uint16_t *prob)
         split = e->high;
 
     if (bit == 0)
+	{
         e->high = split - 1;
+		
+		if (e->DC_comp==CTX_START) 
+		{
+			*prob -= *prob >> 5;
+		}
+		else if (!e->DC_comp) 
+		{
+			update_prob_Y(prob, bit, e->context_decrease);
+		}
+		else
+		{
+			*prob -= *prob >> 3;
+		}
+	}
     else
+	{
         e->low = split;
-
-    if (!e->DC_comp) 
-	{
-		update_prob_Y(prob, bit, e->context_decrease);
-	}
-	else if (e->DC_comp==1) 
-	{
-		update_prob_UV(prob, bit);
-	}
-	else
-	{
-		update_prob_context_start(prob, bit);
+		
+		if (e->DC_comp==CTX_START) 
+		{
+			if (*prob < 16239)
+			{
+				*prob += (16239 - *prob + 15) >> 5;
+			}
+			
+			if (*prob > 16383) *prob = 16383;
+		}
+		else if (!e->DC_comp) 
+		{
+			update_prob_Y(prob, bit, e->context_decrease);
+		}
+		else
+		{
+			if (*prob < 16239)
+			{
+				*prob += (16239 - *prob + 15) >> 3;
+			}
+			
+			if (*prob > 16383) *prob = 16383;
+		}
 	}
 	
     for (;;) {

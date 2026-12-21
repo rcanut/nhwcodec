@@ -26,15 +26,6 @@
 #define CTX_START  2
 
 typedef struct {
-    uint8_t *data;
-    size_t size;
-    size_t capacity;
-    uint8_t byte;
-    int bits;
-    int error;
-} BitWriter;
-
-typedef struct {
     const uint8_t *data;
     size_t size;
     size_t pos;
@@ -117,42 +108,6 @@ static void update_prob_Y(uint16_t *p, int bit, uint8_t ctx_dec)
     *p = (uint16_t)v;
 }
 
-static void update_prob_UV(uint16_t *p, int bit)
-{
-    unsigned v = *p;
-
-    if (bit == 0)
-	{
-		v -= v >> 3;
-	}
-    else if (v < 16239)
-	{
-		v += (16239 - v + 15) >> 3;
-	}
-	
-	if (v > 16383) v = 16383;
-
-    *p = (uint16_t)v;
-}
-
-static void update_prob_context_start(uint16_t *p, int bit)
-{
-    unsigned v = *p;
-
-    if (bit == 0)
-	{
-		v -= v >> 5;
-	}
-    else if (v < 16239)
-	{
-		v += (16239 - v + 15) >> 5;
-	}
-	
-	if (v > 16383) v = 16383;
-
-    *p = (uint16_t)v;
-}
-
 /* Arithmetic decoder */
 
 static void decode_bit(Decoder *d, int *bit, uint16_t *prob)
@@ -168,26 +123,52 @@ static void decode_bit(Decoder *d, int *bit, uint16_t *prob)
     if (split > d->high)
         split = d->high;
 
-    if (d->code < split) {
+    if (d->code < split) 
+	{
         *bit = 0;
         d->high = split - 1;
-    } else {
+		
+		if (d->DC_comp==CTX_START) 
+		{
+			*prob -= *prob >> 5;
+		}
+		else if (!d->DC_comp) 
+		{
+			update_prob_Y(prob, *bit, d->context_decrease);
+		}
+		else 
+		{
+			*prob -= *prob >> 3;
+		}
+    } 
+	else
+	{
         *bit = 1;
         d->low = split;
+		
+		if (d->DC_comp==CTX_START) 
+		{
+			if (*prob < 16239)
+			{
+				*prob += (16239 - *prob + 15) >> 5;
+			}
+			
+			if (*prob > 16383) *prob = 16383;
+		}
+		else if (!d->DC_comp) 
+		{
+			update_prob_Y(prob, *bit, d->context_decrease);
+		}
+		else
+		{
+			if (*prob < 16239)
+			{
+				*prob += (16239 - *prob + 15) >> 3;
+			}
+			
+			if (*prob > 16383) *prob = 16383;
+		}
     }
-
-    if (!d->DC_comp) 
-	{
-		update_prob_Y(prob, *bit, d->context_decrease);
-	}
-	else if (d->DC_comp==1) 
-	{
-		update_prob_UV(prob, *bit);
-	}
-	else 
-	{
-		update_prob_context_start(prob, *bit);
-	}
 
     for (;;) {
         if (d->high < 0x80000000U) {
