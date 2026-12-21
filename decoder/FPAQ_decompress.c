@@ -21,7 +21,7 @@
 #include <limits.h>
 
 #define TOP     0xFFFFFFFFU
-#define PSCALE  32768U
+#define PSCALE  16384U
 #define HEADER_SIZE 2
 #define CTX_START  2
 
@@ -87,7 +87,7 @@ static void init_probs(uint16_t p[4][256])
 	
 	for (int i = 0; i < 4; i++)
         for (int j = 0; j < 256; j++)
-            p[i][j] = (((initial_probs[i][j]+1)>>1) + 16384) >> 1;
+            p[i][j] = (initial_probs[i][j] + 32768 + 3) >> 3;
 }
 
 /* Probability update: same adaptation rule as the original */
@@ -103,16 +103,16 @@ static void update_prob_Y(uint16_t *p, int bit, uint8_t ctx_dec)
 		if (ctx_dec) v += v >> 6;
 		else v += 18;
 	}
-    else if (v < 32478)
+    else if (v < 16239)
 	{
-		v += (32478 - v + 31) >> 4;
+		v += (16239 - v + 15) >> 4;
 		
 		if (ctx_dec) v -= v >> 6;
 		else v -= 18;
 	}
 	
 	if (v < 0) v = 0;
-	else if (v > 32767) v = 32767;
+	else if (v > 16383) v = 16383;
 
     *p = (uint16_t)v;
 }
@@ -125,12 +125,12 @@ static void update_prob_UV(uint16_t *p, int bit)
 	{
 		v -= v >> 3;
 	}
-    else if (v < 32478)
+    else if (v < 16239)
 	{
-		v += (32478 - v + 31) >> 3;
+		v += (16239 - v + 15) >> 3;
 	}
 	
-	if (v > 32767) v = 32767;
+	if (v > 16383) v = 16383;
 
     *p = (uint16_t)v;
 }
@@ -143,12 +143,12 @@ static void update_prob_context_start(uint16_t *p, int bit)
 	{
 		v -= v >> 5;
 	}
-    else if (v < 32478)
+    else if (v < 16239)
 	{
-		v += (32478 - v + 31) >> 5;
+		v += (16239 - v + 15) >> 5;
 	}
 	
-	if (v > 32767) v = 32767;
+	if (v > 16383) v = 16383;
 
     *p = (uint16_t)v;
 }
@@ -160,7 +160,7 @@ static void decode_bit(Decoder *d, int *bit, uint16_t *prob)
     uint64_t range = (uint64_t)d->high - d->low + 1;
 
     uint32_t split = d->low +
-        (uint32_t)((range * (PSCALE - *prob)) >> 15);
+        (uint32_t)((range * (PSCALE - *prob)) >> 14);
 
     if (split <= d->low)
         split = d->low + 1;
@@ -217,25 +217,24 @@ static void decode_bit(Decoder *d, int *bit, uint16_t *prob)
 
 static uint8_t decode_byte(Decoder *d)
 {
-    int context2,DC_mem, ctx = 1;
+    int bit,context2,DC_mem, ctx = 1;
     uint16_t *p = d->probs[d->context_index];
 	
 	DC_mem = d->DC_comp;
 	context2 = d->context_index;
+	
+	if (!DC_mem) d->DC_comp = CTX_START;
 
-    for (int i = 0; i < 8; i++) 
+    for (int i = 0; i < 7; i++) 
 	{
-        int bit;
-		
-		if (i<4) 
-		{
-			if (!DC_mem) d->DC_comp = CTX_START;
-		}
-		else d->DC_comp = DC_mem;
-		
         decode_bit(d, &bit, &p[ctx]);
         ctx = (ctx << 1) | bit;
     }
+	
+	d->DC_comp = DC_mem;
+	
+	decode_bit(d, &bit, &p[ctx]);
+    ctx = (ctx << 1) | bit;
 
 	d->context_index = (ctx >> 6) & 3;
 	
