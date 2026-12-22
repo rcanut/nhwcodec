@@ -2,8 +2,8 @@
 ****************************************************************************
 *  NHW Image Codec 													       *
 *  file: image_processing.c  										       *
-*  version: 0.3.7+7       						     		     		   *
-*  last update: $ 12182026 nhw exp $							           *
+*  version: 0.3.7+8       						     		     		   *
+*  last update: $ 12222026 nhw exp $							           *
 *																		   *
 ****************************************************************************
 ****************************************************************************
@@ -727,23 +727,9 @@ void pre_processing(image_buffer *im)
 											
 											continue;
 										}
-										else if (t9==8)
-										{	
-											nhw_kernel[scan] = -20000;
-											
-											res3 = 0;
-											
-											t1--;
-											
-											continue;
-										}
-										else if (t9>9)
+										else if (t9>7)
 										{
 											nhw_kernel[scan] = res2;
-											
-											res3 = 0;
-											
-											t1--;
 											
 											t7 = 3000000;
 											
