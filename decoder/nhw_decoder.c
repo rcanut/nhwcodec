@@ -2010,16 +2010,23 @@ int parse_file(image_buffer *imd,decode_state *os,ntile *nt1,FILE *compressed_fi
 	fread(os->packet1,os->d_size_data1*4,1,compressed_file);
 	fread(os->packet2,(os->d_size_data2-os->d_size_data1)*4,1,compressed_file);
 	
+	if (((imd->setup->RES_LOW>>5)&1)==1) 
+	{
+		ch = 1;
+		imd->setup->RES_LOW -= 32;
+	}
+	else ch = 0;
+	
 	if (imd->setup->quality_setting>LOW5 || (imd->setup->RES_HIGH&3)==2)
 	{
-		e = fpaq_decompress(res4, os->end_ch_res, 0, &os->res_ch, &os->end_ch_res);
+		e = fpaq_decompress(res4, os->end_ch_res, ch, &os->res_ch, &os->end_ch_res);
 		
 		if (e!=0) exit(-1);
 		res_ch_len = os->end_ch_res;
 	}
 	else
 	{
-		e = fpaq_decompress(res4, os->end_ch_res, 0, &res3, &os->end_ch_res);
+		e = fpaq_decompress(res4, os->end_ch_res, ch, &res3, &os->end_ch_res);
 		
 		if (e!=0) exit(-1);
 	}

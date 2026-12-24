@@ -319,8 +319,8 @@ int fpaq_compress(const uint8_t *input, size_t input_size, uint8_t DC_comp,
     (void)buffer_append(&header, 'P');
     (void)buffer_append(&header, 'A');
     (void)buffer_append(&header, 'Q');*/
-
-    uint64_t n = (uint64_t)input_size;
+	
+	uint64_t n = (uint64_t)input_size;
     for (int i = 1; i >= 0; i--)
         (void)buffer_append(&header, (uint8_t)(n >> (i * 8)));
 
@@ -332,7 +332,8 @@ int fpaq_compress(const uint8_t *input, size_t input_size, uint8_t DC_comp,
     Encoder e;
     encoder_init(&e);
 	e.DC_comp = DC_comp;
-	if (DC_comp && input_size>2000) e.DC_comp = 0; 
+	if (DC_comp==1 && input_size>2000) e.DC_comp = 0; 
+	else if (DC_comp==3) e.DC_comp = 1; 
 
     for (size_t i = 0; i < input_size; i++) {
         encode_byte(&e, input[i]);

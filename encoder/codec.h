@@ -231,7 +231,7 @@ extern void quantizationY(image_buffer *im);
 extern void quantizationUV(image_buffer *im);
 
 extern void Y_highres_compression(image_buffer *im,encode_state *enc,ntile *nt1);
-extern void highres_compression(image_buffer *im,encode_state *enc);
+extern void highres_compression(image_buffer *im,encode_state *enc,ntile *nt1);
 extern int wavlts2packet(image_buffer *im,encode_state *enc);
 extern int fpaq_compress(const uint8_t *input, size_t input_size, uint8_t DC_comp,
                   uint8_t **output, unsigned short *output_size);

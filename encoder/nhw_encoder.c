@@ -2875,7 +2875,7 @@ L_W5:			res256[count]=14000;
 
 	free(im->im_process);
 
-	highres_compression(im,enc);
+	highres_compression(im,enc,nt1);
 
 	wavlts2packet(im,enc);
 

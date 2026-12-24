@@ -1357,7 +1357,7 @@ L3:
 
 }
 
-void highres_compression(image_buffer *im,encode_state *enc)
+void highres_compression(image_buffer *im,encode_state *enc,ntile *nt1)
 {
 	int i,j,e,a,res,scan,count;
 	unsigned char *highres,*ch_comp;
@@ -1556,7 +1556,24 @@ END_RES7:
 L22:
 	free(enc->tree1);
 	
-	res = fpaq_compress(enc->highres_comp, enc->Y_res_comp, 0, &enc->ch_res, &enc->end_ch_res);
+	if (!nt1->tile_number)
+	{
+		if (enc->Y_res_comp<1000) {e = 3;im->setup->RES_LOW+=32;}
+		else e = 0;
+	}
+	else if (nt1->tile_number==1 || nt1->tile_number==3)
+	{
+		if (enc->Y_res_comp<((nt1->width&511)*2)) {e = 3;im->setup->RES_LOW+=32;}
+		else e = 0;
+	}
+	else if (nt1->tile_number==2)
+	{
+		if (enc->Y_res_comp<((nt1->height&511)*2)) {e = 3;im->setup->RES_LOW+=32;}
+		else e = 0;
+	}
+	else e = 0;
+	
+	res = fpaq_compress(enc->highres_comp, enc->Y_res_comp, e, &enc->ch_res, &enc->end_ch_res);
 	
 	if (res!=0) exit(-1);
 	
