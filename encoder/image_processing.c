@@ -2,8 +2,8 @@
 ****************************************************************************
 *  NHW Image Codec 													       *
 *  file: image_processing.c  										       *
-*  version: 0.3.7+11       						     		     		   *
-*  last update: $ 12302026 nhw exp $							           *
+*  version: 0.3.7+12       						     		     		   *
+*  last update: $ 01022027 nhw exp $							           *
 *																		   *
 ****************************************************************************
 ****************************************************************************
@@ -1047,18 +1047,35 @@ L_RES3_SKIP:			nhw_kernel[scan] = res2;
                             {
                                 if (count>0) im->im_jpeg[scan]+=2;else im->im_jpeg[scan]-=2;
 								
-								if (abs(res)>sharpn2) nhw_kernel[scan]=0;
+								if (abs(res)>sharpn2) 
+								{
+									if (count<-(sharpness+67)) 
+									{
+										nhw_sharp_on[scan] = 3;
+										
+										nhw_kernel[scan] >>= 3;
+										
+										t3++;
+									}
+									else nhw_kernel[scan]=0;
+								}
                                 
                                 if (t3==1) t3 = 2;
                                 else if (t3==2) t3 = 3;
                                 else t3 = 0;
+								
                             }
                         }
 						else
 						{
                            if (count>0) im->im_jpeg[scan]+=2;else im->im_jpeg[scan]-=2;
                            
-                           if (abs(res)>sharpn2) nhw_kernel[scan]=0;
+                           if (abs(res)>sharpn2) 
+						   {
+							   nhw_kernel[scan]=0;
+						   }
+						   
+						   
 						}
 						
 						if (t14==2) 
